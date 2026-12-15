@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStore — Интернет-магазин</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Шапка сайта с переключением режимов -->
+    <header class="header">
+        <div class="container header-inner">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <div>
+                    <h1>TechStore</h1>
+                    <span class="logo-sub">Интернет-магазин электроники</span>
+                </div>
+            </div>
+
+            <nav class="main-nav">
+                <button id="nav-store-btn" class="nav-btn active" onclick="switchMainSection('store')">
+                    🛍️ Витрина
+                </button>
+                <button id="nav-admin-btn" class="nav-btn" onclick="switchMainSection('admin')">
+                    ⚙️ Управление магазином
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Всплывающее уведомление (Toast) -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- ========================================================= -->
+    <!-- РАЗДЕЛ 1: ВИТРИНА (ДЛЯ ПОКУПАТЕЛЯ)                         -->
+    <!-- ========================================================= -->
+    <main id="store-section" class="container main-content">
+        <!-- Внутренние вкладки покупателя -->
+        <div class="sub-tabs">
+            <button id="tab-catalog-btn" class="sub-tab active" onclick="switchStoreTab('catalog')">
+                Каталог товаров
+            </button>
+            <button id="tab-my-orders-btn" class="sub-tab" onclick="switchStoreTab('orders')">
+                Мои заказы <span id="orders-count-badge" class="badge">0</span>
+            </button>
+        </div>
+
+        <!-- Подраздел: Каталог + Корзина -->
+        <div id="catalog-view" class="store-layout">
+            <!-- Левая колонка: поиск и сетка товаров -->
+            <div class="catalog-area">
+                <div class="filters-bar">
+                    <input type="text" id="search-input" class="input"
+                           placeholder="🔍 Поиск товара по названию..."
+                           oninput="onSearchInput()">
+                    <select id="category-filter" class="input select-category" onchange="renderProducts()">
+                        <option value="">Все категории</option>
+                    </select>
+                </div>
+
+                <div id="products-grid" class="products-grid">
+                    <!-- Карточки товаров рендерятся через JS -->
+                </div>
+            </div>
+
+            <!-- Правая колонка: Корзина покупателя -->
+            <aside class="cart-sidebar">
+                <div class="cart-card">
+                    <div class="cart-header">
+                        <h2>🛒 Корзина</h2>
+                        <span id="cart-items-count" class="badge">0 шт.</span>
+                    </div>
+
+                    <div id="cart-items-list" class="cart-items-list">
+                        <p class="empty-text">Корзина пока пуста</p>
+                    </div>
+
+                    <!-- Блок промокода -->
+                    <div class="promo-box">
+                        <label class="small-label">Промокод (попробуйте <b>SALE10</b> или <b>MINUS500</b>):</label>
+                        <div class="promo-input-row">
+                            <input type="text" id="promo-input" class="input" placeholder="Введите промокод">
+                            <button class="btn btn-secondary" onclick="applyPromoCode()">Применить</button>
+                        </div>
+                        <div id="applied-promo-info" class="applied-promo hidden">
+                            <span id="applied-promo-text"></span>
+                            <button class="link-danger" onclick="removePromoCode()">Убрать</button>
+                        </div>
+                    </div>
+
+                    <!-- Итоговые суммы -->
+                    <div class="cart-summary">
+                        <div class="summary-row">
+                            <span>Сумма товаров:</span>
+                            <span id="cart-subtotal">0 ₸</span>
+                        </div>
+                        <div id="discount-row" class="summary-row discount-text hidden">
+                            <span>Скидка по промокоду:</span>
+                            <span id="cart-discount">-0 ₸</span>
+                        </div>
+                        <div class="summary-row total-row">
+                            <span>Итого к оплате:</span>
+                            <span id="cart-total">0 ₸</span>
+                        </div>
+                    </div>
+
+                    <!-- Оформление заказа -->
+                    <div class="checkout-box">
+                        <input type="text" id="customer-name-input" class="input"
+                               placeholder="Ваше имя (необязательно)">
+                        <button id="checkout-btn" class="btn btn-primary btn-full" onclick="checkoutOrder()" disabled>
+                            Оформить заказ
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Подраздел: Мои заказы -->
+        <div id="my-orders-view" class="hidden">
+            <div class="section-header">
+                <h2>📦 История оформленных заказов</h2>
+                <button class="btn btn-secondary" onclick="loadOrders()">Обновить</button>
+            </div>
+            <div id="customer-orders-list" class="orders-cards-list">
+                <!-- Список заказов рендерится через JS -->
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- РАЗДЕЛ 2: УПРАВЛЕНИЕ МАГАЗИНОМ (АДМИН-ПАНЕЛЬ)             -->
+    <!-- ========================================================= -->
+    <main id="admin-section" class="container main-content hidden">
+
+        <!-- Блок 1: Управление товарами (CRUD + остатки) -->
+        <section class="admin-panel-card">
+            <div class="section-header">
+                <div>
+                    <h2>📦 Управление товарами и складом</h2>
+                    <p class="muted-text">Добавление, редактирование, удаление товаров и быстрое пополнение остатков</p>
+                </div>
+                <button class="btn btn-primary" onclick="openProductModal()">+ Добавить товар</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Товар</th>
+                            <th>Категория</th>
+                            <th>Цена</th>
+                            <th>Остаток на складе</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-products-tbody">
+                        <!-- Строки товаров -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Блок 2: Управление промокодами -->
+        <section class="admin-panel-card">
+            <div class="section-header">
+                <div>
+                    <h2>🎟️ Управление промокодами</h2>
+                    <p class="muted-text">Создание новых скидочных кодов и управление их активностью</p>
+                </div>
+            </div>
+
+            <form class="inline-form" onsubmit="createPromoCode(event)">
+                <input type="text" id="new-promo-code" class="input" placeholder="Код (например, SUMMER15)" required>
+                <select id="new-promo-type" class="input">
+                    <option value="PERCENT">Процент (%)</option>
+                    <option value="FIXED">Фиксированная сумма (₸)</option>
+                </select>
+                <input type="number" id="new-promo-value" class="input" placeholder="Размер скидки" min="1" step="0.01" required>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="new-promo-active" checked> Активен
+                </label>
+                <button type="submit" class="btn btn-primary">Создать промокод</button>
+            </form>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Код</th>
+                            <th>Тип скидки</th>
+                            <th>Значение</th>
+                            <th>Статус</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-promos-tbody">
+                        <!-- Строки промокодов -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Блок 3: Управление заказами -->
+        <section class="admin-panel-card">
+            <div class="section-header">
+                <div>
+                    <h2>🧾 Заказы покупателей</h2>
+                    <p class="muted-text">Смена статусов заказов. При отмене заказа (CANCELLED) товары возвращаются на склад.</p>
+                </div>
+                <button class="btn btn-secondary" onclick="loadOrders()">Обновить список</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Дата</th>
+                            <th>Покупатель</th>
+                            <th>Состав заказа</th>
+                            <th>Итоговая сумма</th>
+                            <th>Статус</th>
+                            <th>Изменить статус</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-orders-tbody">
+                        <!-- Строки заказов -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Модальное окно создания / редактирования товара -->
+    <div id="product-modal" class="modal-backdrop hidden">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h3 id="product-modal-title">Новый товар</h3>
+                <button class="close-btn" onclick="closeProductModal()">×</button>
+            </div>
+            <form id="product-form" onsubmit="saveProduct(event)">
+                <input type="hidden" id="product-id">
+
+                <div class="form-group">
+                    <label>Название товара *</label>
+                    <input type="text" id="product-name" class="input" required placeholder="Например: Смартфон Galaxy S24">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Категория *</label>
+                        <input type="text" id="product-category" class="input" required placeholder="Например: Смартфоны">
+                    </div>
+                    <div class="form-group">
+                        <label>Цена (₸) *</label>
+                        <input type="number" id="product-price" class="input" required min="1" step="0.01" placeholder="150000">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Остаток на складе (шт.) *</label>
+                        <input type="number" id="product-stock" class="input" required min="0" step="1" placeholder="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Ссылка на картинку (необязательно)</label>
+                        <input type="text" id="product-image" class="input" placeholder="https://... или оставьте пустым">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Описание</label>
+                    <textarea id="product-description" class="input" rows="3" placeholder="Краткие характеристики товара..."></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeProductModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
